@@ -333,3 +333,128 @@ a {
     font-size: 27px;
   }
 }
+
+/* ========================================
+   NAVIGATION BAR
+======================================== */
+
+.navbar {
+  width: 100%;
+  background: #103b35;
+  color: #ffffff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  position: relative;
+  z-index: 100;
+}
+
+.navbar-container {
+  width: 100%;
+  max-width: 1400px;
+  min-height: 76px;
+  margin: 0 auto;
+  padding: 0 35px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+}
+
+.navbar-brand {
+  color: #ffffff;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.navbar-brand:hover {
+  color: #b9dfd1;
+}
+
+.navbar-links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 25px;
+  flex-wrap: wrap;
+}
+
+.navbar-links a {
+  color: #e2eeeb;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 0;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.navbar-links a:hover {
+  color: #ffffff;
+}
+
+.navbar-links a.active {
+  color: #ffffff;
+  font-weight: 700;
+  border-bottom: 2px solid #75c9a9;
+}
+
+.navbar-links span {
+  color: #d5e5df;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.navbar-links button {
+  background: #ffffff;
+  color: #103b35;
+  border: none;
+  border-radius: 7px;
+  padding: 10px 19px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.navbar-links button:hover {
+  background: #d5e5df;
+  transform: translateY(-1px);
+}
+
+/* Responsive navigation for tablets and phones */
+
+@media (max-width: 850px) {
+  .navbar-container {
+    padding: 18px 22px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .navbar-links {
+    justify-content: flex-start;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 500px) {
+  .navbar-container {
+    padding: 16px;
+  }
+
+  .navbar-brand {
+    font-size: 19px;
+  }
+
+  .navbar-links {
+    width: 100%;
+    gap: 12px 18px;
+  }
+
+  .navbar-links a,
+  .navbar-links span {
+    font-size: 13px;
+  }
+}
