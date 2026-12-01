@@ -1,20 +1,71 @@
-import { createContext, useEffect, useReducer } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useReducer,
+  useRef,
+} from 'react';
 
-// Create the Reading List Context
+import { AuthContext } from './AuthContext';
+
 export const ReadingListContext = createContext();
 
-// Reducer: controls how the reading list changes
+const GUEST_KEY = 'readingList_guest';
+const LEGACY_KEY = 'readingList';
+
+function getStoredList(key) {
+  try {
+    const savedList = localStorage.getItem(key);
+    const parsedList = savedList ? JSON.parse(savedList) : [];
+
+    return Array.isArray(parsedList) ? parsedList : [];
+  } catch (error) {
+    console.error('Could not restore reading list:', error);
+    return [];
+  }
+}
+
+function mergeBooks(...lists) {
+  const uniqueBooks = new Map();
+
+  lists.flat().forEach((book) => {
+    if (book && book.id !== undefined && book.id !== null) {
+      uniqueBooks.set(book.id, book);
+    }
+  });
+
+  return Array.from(uniqueBooks.values());
+}
+
+function getInitialReadingList(authState) {
+  const guestList = mergeBooks(
+    getStoredList(GUEST_KEY),
+    getStoredList(LEGACY_KEY)
+  );
+
+  if (authState.isAuthenticated && authState.user?.id) {
+    const accountKey = `readingList_user_${authState.user.id}`;
+    const accountList = getStoredList(accountKey);
+    const mergedList = mergeBooks(accountList, guestList);
+
+    localStorage.setItem(accountKey, JSON.stringify(mergedList));
+    localStorage.removeItem(GUEST_KEY);
+    localStorage.removeItem(LEGACY_KEY);
+
+    return mergedList;
+  }
+
+  return guestList;
+}
+
 function readingListReducer(state, action) {
   switch (action.type) {
     case 'ADD_BOOK': {
-      // Prevent adding the same book twice
       const alreadyExists = state.some(
         (book) => book.id === action.payload.id
       );
 
-      if (alreadyExists) {
-        return state;
-      }
+      if (alreadyExists) return state;
 
       return [...state, action.payload];
     }
@@ -25,36 +76,79 @@ function readingListReducer(state, action) {
     case 'CLEAR_LIST':
       return [];
 
+    case 'SET_LIST':
+      return action.payload;
+
     default:
       return state;
   }
 }
 
-// Restore the reading list from localStorage
-function getInitialReadingList() {
-  try {
-    const savedList = localStorage.getItem('readingList');
-    return savedList ? JSON.parse(savedList) : [];
-  } catch (error) {
-    console.error('Could not restore reading list:', error);
-    return [];
-  }
-}
-
-// Provider: makes reading list available throughout the application
 export function ReadingListProvider({ children }) {
+  const { isAuthenticated, user } = useContext(AuthContext);
+
+  const ownerKey =
+    isAuthenticated && user?.id
+      ? `user_${user.id}`
+      : 'guest';
+
   const [readingList, dispatch] = useReducer(
     readingListReducer,
-    undefined,
+    { isAuthenticated, user },
     getInitialReadingList
   );
 
-  // Save changes to localStorage
-  useEffect(() => {
-    localStorage.setItem('readingList', JSON.stringify(readingList));
-  }, [readingList]);
+  const previousOwner = useRef(ownerKey);
 
-  // Available actions
+  useEffect(() => {
+    if (previousOwner.current !== ownerKey) {
+      previousOwner.current = ownerKey;
+
+      if (ownerKey === 'guest') {
+        const guestList = mergeBooks(
+          getStoredList(GUEST_KEY),
+          getStoredList(LEGACY_KEY)
+        );
+
+        dispatch({
+          type: 'SET_LIST',
+          payload: guestList,
+        });
+      } else {
+        const accountKey = `readingList_user_${user.id}`;
+
+        const accountList = getStoredList(accountKey);
+        const guestList = mergeBooks(
+          getStoredList(GUEST_KEY),
+          getStoredList(LEGACY_KEY)
+        );
+
+        const mergedList = mergeBooks(accountList, guestList);
+
+        localStorage.removeItem(GUEST_KEY);
+        localStorage.removeItem(LEGACY_KEY);
+
+        dispatch({
+          type: 'SET_LIST',
+          payload: mergedList,
+        });
+      }
+
+      return;
+    }
+
+    const storageKey =
+      ownerKey === 'guest'
+        ? GUEST_KEY
+        : `readingList_user_${user.id}`;
+
+    localStorage.setItem(storageKey, JSON.stringify(readingList));
+
+    if (ownerKey === 'guest') {
+      localStorage.removeItem(LEGACY_KEY);
+    }
+  }, [readingList, ownerKey, user?.id]);
+
   const addBook = (book) => {
     dispatch({ type: 'ADD_BOOK', payload: book });
   };
