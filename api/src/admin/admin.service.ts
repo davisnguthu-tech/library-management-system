@@ -108,7 +108,9 @@ export class AdminService {
           id: { not: id },
           spaceId: booking.spaceId,
           date: booking.date,
-          status: BookingStatus.CONFIRMED,
+          status: {
+            not: BookingStatus.CANCELLED,
+          },
           startTime: { lt: booking.endTime },
           endTime: { gt: booking.startTime },
         },
@@ -116,7 +118,7 @@ export class AdminService {
 
       if (conflict) {
         throw new ConflictException(
-          'This space is already confirmed for an overlapping time',
+          'This space already has an overlapping active booking',
         );
       }
     }

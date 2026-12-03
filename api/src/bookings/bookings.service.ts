@@ -51,7 +51,9 @@ export class BookingsService {
       where: {
         spaceId: dto.spaceId,
         date,
-        status: BookingStatus.CONFIRMED,
+        status: {
+          not: BookingStatus.CANCELLED,
+        },
         startTime: { lt: endTime },
         endTime: { gt: startTime },
       },
