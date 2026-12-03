@@ -14,6 +14,8 @@ function Navbar() {
     navigate('/');
   };
 
+  const isLibrarian = user?.role === 'LIBRARIAN';
+
   return (
     <nav className="navbar">
       <div className="navbar-container">
@@ -26,15 +28,29 @@ function Navbar() {
             Home
           </NavLink>
 
-          <NavLink to="/reading-list">
-            My Reading List ({readingList.length})
-          </NavLink>
-
           {isAuthenticated ? (
             <>
-              <NavLink to="/space-booking">
-                Book a Space
-              </NavLink>
+              {isLibrarian ? (
+                <>
+                  <NavLink to="/admin/borrow-requests">
+                    Borrow Requests
+                  </NavLink>
+
+                  <NavLink to="/admin/bookings">
+                    Space Bookings
+                  </NavLink>
+                </>
+              ) : (
+                <>
+                  <NavLink to="/reading-list">
+                    My Reading List ({readingList.length})
+                  </NavLink>
+
+                  <NavLink to="/space-booking">
+                    Book a Space
+                  </NavLink>
+                </>
+              )}
 
               <span>
                 Welcome, {user?.name || 'User'}
@@ -46,6 +62,10 @@ function Navbar() {
             </>
           ) : (
             <>
+              <NavLink to="/reading-list">
+                My Reading List ({readingList.length})
+              </NavLink>
+
               <NavLink to="/login">
                 Login
               </NavLink>

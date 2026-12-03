@@ -1,15 +1,44 @@
-import { useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import axios from 'axios';
+import { AuthContext } from '../context/AuthContext';
 
 function SpaceBookingPage() {
+  const { token } = useContext(AuthContext);
+
+  const [spaces, setSpaces] = useState([]);
   const [formData, setFormData] = useState({
-    space: '',
+    spaceId: '',
     date: '',
     startTime: '',
     endTime: '',
   });
 
+  const [loadingSpaces, setLoadingSpaces] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  const API_URL =
+    import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
+  useEffect(() => {
+    const fetchSpaces = async () => {
+      try {
+        const response = await axios.get(
+          `${API_URL}/bookings/spaces`
+        );
+
+        setSpaces(response.data);
+      } catch (err) {
+        console.error('Could not load study spaces:', err);
+        setError('Could not load study spaces. Please try again.');
+      } finally {
+        setLoadingSpaces(false);
+      }
+    };
+
+    fetchSpaces();
+  }, [API_URL]);
 
   const handleChange = (event) => {
     setFormData({
@@ -21,7 +50,7 @@ function SpaceBookingPage() {
     setError('');
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setMessage('');
     setError('');
@@ -31,16 +60,51 @@ function SpaceBookingPage() {
       return;
     }
 
-    setMessage(
-      'Your booking details have been captured successfully. Booking submission will be connected to the backend in a future step.'
-    );
+    if (!token) {
+      setError('Please log in before submitting a booking.');
+      return;
+    }
 
-    setFormData({
-      space: '',
-      date: '',
-      startTime: '',
-      endTime: '',
-    });
+    setSubmitting(true);
+
+    try {
+      await axios.post(
+        `${API_URL}/bookings`,
+        {
+          spaceId: Number(formData.spaceId),
+          date: formData.date,
+          startTime: formData.startTime,
+          endTime: formData.endTime,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setMessage('Your booking has been submitted successfully.');
+
+      setFormData({
+        spaceId: '',
+        date: '',
+        startTime: '',
+        endTime: '',
+      });
+    } catch (err) {
+      console.error('Booking submission failed:', err);
+
+      if (err.response?.status === 409) {
+        setError('This space is already booked for that time. Please choose another time.');
+      } else {
+        setError(
+          err.response?.data?.message ||
+          'Booking submission failed. Please try again.'
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -59,18 +123,24 @@ function SpaceBookingPage() {
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="space">Select Space</label>
+            <label htmlFor="spaceId">Select Space</label>
             <select
-              id="space"
-              name="space"
-              value={formData.space}
+              id="spaceId"
+              name="spaceId"
+              value={formData.spaceId}
               onChange={handleChange}
               required
+              disabled={loadingSpaces}
             >
-              <option value="">Choose a space</option>
-              <option value="study-room">Study Room</option>
-              <option value="meeting-room">Meeting Room</option>
-              <option value="computer-lab">Computer Lab</option>
+              <option value="">
+                {loadingSpaces ? 'Loading spaces...' : 'Choose a space'}
+              </option>
+
+              {spaces.map((space) => (
+                <option key={space.id} value={space.id}>
+                  {space.name} (Capacity: {space.capacity})
+                </option>
+              ))}
             </select>
           </div>
 
@@ -82,6 +152,7 @@ function SpaceBookingPage() {
               name="date"
               value={formData.date}
               onChange={handleChange}
+              min={new Date().toLocaleDateString('en-CA')}
               required
             />
           </div>
@@ -110,8 +181,11 @@ function SpaceBookingPage() {
             />
           </div>
 
-          <button type="submit">
-            Submit Booking Details
+          <button
+            type="submit"
+            disabled={submitting || loadingSpaces || spaces.length === 0}
+          >
+            {submitting ? 'Submitting...' : 'Submit Booking'}
           </button>
         </form>
       </div>

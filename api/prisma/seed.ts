@@ -208,9 +208,25 @@ async function main() {
     }
   }
 
+  // Create or verify study spaces
+  const spaces = [
+    { name: 'Quiet Study Room', capacity: 4 },
+    { name: 'Group Study Room', capacity: 8 },
+    { name: 'Discussion Room', capacity: 12 },
+  ];
+
+  for (const space of spaces) {
+    await prisma.space.upsert({
+      where: { name: space.name },
+      update: { capacity: space.capacity },
+      create: space,
+    });
+  }
+
   console.log('Database seeding completed successfully!');
   console.log(`Genres created or verified: ${genres.length}`);
   console.log(`Books created or updated: ${books.length}`);
+  console.log('Study spaces created or verified: 3');
   console.log('Librarian account created or updated: librarian@library.com');
 }
 
